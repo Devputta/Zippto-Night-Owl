@@ -38,3 +38,25 @@ store_cost AS (
   FROM read_csv('data/raw/stores.csv') WHERE night_enabled GROUP BY city)
 SELECT city, round((margin - total) / orders, 2) AS night_margin_per_order
 FROM o JOIN store_cost USING (city) ORDER BY night_margin_per_order;
+-- Q8
+WITH c AS (SELECT customer_id, count(*) AS n FROM orders WHERE since_launch AND band='night' GROUP BY customer_id)
+SELECT round(100.0*avg((n>=2)::INT),2) AS night_repeat_pct FROM c;
+
+-- Q9
+SELECT band, round(100.0*sum(refund)/sum(gmv),2) AS refund_rate_pct FROM orders WHERE since_launch GROUP BY band ORDER BY band;
+
+-- Q10
+SELECT (SELECT count(*) FROM typed) - (SELECT count(*) FROM dedup) AS duplicates_removed;
+
+-- Q11
+SELECT count(*) AS utc_rows FROM raw WHERE ends_with(created_at,'Z');
+
+-- Q12
+WITH n AS (SELECT customer_id, count(*) AS n FROM orders WHERE since_launch AND band='night' GROUP BY customer_id),
+g AS (
+  SELECT experiment_group, sum(coalesce(n,0))::DOUBLE / count(*) AS per_user
+  FROM read_csv('data/raw/experiment_assignment.csv') LEFT JOIN n USING (customer_id)
+  GROUP BY experiment_group)
+SELECT round(f.per_user,3) AS free_delivery, round(c.per_user,3) AS control,
+       round(100*(f.per_user/c.per_user-1),2) AS lift_pct
+FROM g f, g c WHERE f.experiment_group='free_delivery' AND c.experiment_group='control';
