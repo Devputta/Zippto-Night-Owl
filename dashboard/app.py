@@ -42,20 +42,18 @@ with st.sidebar:
     if since:
         d = d[d.since_launch]
     weeks = sorted(d.week.unique())
-    cities = st.pills("🏙️ City", sorted(d.city.unique()), selection_mode="multi", key="city")
-    bands = st.pills("🕒 Hour band", BANDS, selection_mode="multi", key="bands")
-    start, end = st.select_slider("📅 Weeks (start date)", options=weeks,
-                                  value=(weeks[0], weeks[-1]), format_func=short, key="weeks")
-    groups = st.pills("🧪 Experiment group", list(GROUPS), selection_mode="multi",
-                      format_func=GROUPS.get, key="group")
-    st.caption("Nothing selected means all.")
-    total = len(d)
+    city = st.selectbox("City", ["All cities"] + sorted(d.city.unique()), key="city")
+    band = st.selectbox("Time of day", ["All hours"] + BANDS, key="bands")
+    group = st.selectbox("Experiment group", ["all"] + list(GROUPS),
+                         format_func=lambda g: GROUPS.get(g, "All customers"), key="group")
+    start, end = st.select_slider("Weeks", options=weeks, value=(weeks[0], weeks[-1]),
+                                  format_func=short, key="weeks")
     d = d[d.week.between(start, end)]
-    for column, picked in [("city", cities), ("hour_band", bands), ("exp_group", groups)]:
-        if picked:
-            d = d[d[column].isin(picked)]
-    st.progress(len(d) / total, text=f"{len(d):,} of {total:,} orders")
-    st.button("↺ Reset filters", on_click=reset, width="stretch")
+    for column, picked, everyone in [("city", city, "All cities"), ("hour_band", band, "All hours"),
+                                     ("exp_group", group, "all")]:
+        if picked != everyone:
+            d = d[d[column] == picked]
+    st.button("Reset filters", on_click=reset, width="stretch")
 
 if d.empty:
     st.warning("No orders match these filters.")
