@@ -13,7 +13,15 @@ Data Analyst (Gen AI) – Build assessment project.
 2. Install dependencies: `pip install -r requirements.txt`
 3. Place the supplied CSV/JSON files in `data/raw/` (do not commit raw assessment data unless permitted).
 4. Run the initial audit: `python src/profile_data.py`
-5. Clean the data and answer Q1-Q5: `python run.py`
+5. Clean the data and answer all 12 questions: `python run.py`
+
+## Status
+- Done: data cleaning, 12 business questions
+- Next: experiment analysis, dashboard, report and CFO memo
+
+## Key assumptions
+- Refunds are not deducted from contribution margin, following the cost sheet definition.
+- Night store cost: 16 stores × 56 nights × ₹2,300.
 
 ## Project rules
 - Preserve raw data; write cleaned outputs separately.
