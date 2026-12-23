@@ -42,17 +42,16 @@ with st.sidebar:
     if since:
         d = d[d.since_launch]
     weeks = sorted(d.week.unique())
-    city = st.selectbox("City", ["All cities"] + sorted(d.city.unique()), key="city")
-    band = st.selectbox("Time of day", ["All hours"] + BANDS, key="bands")
-    group = st.selectbox("Experiment group", ["all"] + list(GROUPS),
-                         format_func=lambda g: GROUPS.get(g, "All customers"), key="group")
+    cities = st.multiselect("City", sorted(d.city.unique()), placeholder="All cities", key="city")
+    bands = st.multiselect("Time of day", BANDS, placeholder="All hours", key="bands")
+    groups = st.multiselect("Experiment group", list(GROUPS), format_func=GROUPS.get,
+                            placeholder="All customers", key="group")
     start, end = st.select_slider("Weeks", options=weeks, value=(weeks[0], weeks[-1]),
                                   format_func=short, key="weeks")
     d = d[d.week.between(start, end)]
-    for column, picked, everyone in [("city", city, "All cities"), ("hour_band", band, "All hours"),
-                                     ("exp_group", group, "all")]:
-        if picked != everyone:
-            d = d[d[column] == picked]
+    for column, picked in [("city", cities), ("hour_band", bands), ("exp_group", groups)]:
+        if picked:
+            d = d[d[column].isin(picked)]
     st.button("Reset filters", on_click=reset, width="stretch")
 
 if d.empty:
@@ -103,6 +102,15 @@ with overview:
                           texttemplate=("₹" if fmt.startswith("₹") else "") + "%{y:" + fmt.lstrip("₹") + "}")
         box.plotly_chart(style(fig, fmt))
 
+    grid = d.pivot_table(index="city", columns="hour_band", values=column, aggfunc=how)
+    money = "₹" if fmt.startswith("₹") else ""
+    heat = px.imshow(grid, aspect="auto", title=f"{choice}: city × time of day",
+                     color_continuous_scale="RdYlGn" if choice == "Margin per order" else "Purples",
+                     color_continuous_midpoint=0 if choice == "Margin per order" else None)
+    heat.update_traces(texttemplate=money + "%{z:" + fmt.lstrip("₹") + "}")
+    heat.update_layout(xaxis_title=None, yaxis_title=None)
+    st.plotly_chart(heat)
+
 with experiment:
     users = {"free_delivery": 21098, "control": 20902}  # all assigned users
     e = everything[(everything.band == "night") & everything.since_launch
@@ -117,6 +125,14 @@ with experiment:
     fig.update_xaxes(type="category")
     st.plotly_chart(style(fig, ".0%"))
     st.caption("All assigned users, since launch. Sidebar filters do not apply to this chart.")
+
+    money = (e.groupby("exp_group").margin_before_store.sum()
+             / pd.Series(users)).rename("value").reset_index()
+    money["exp_group"] = money.exp_group.map(GROUPS)
+    fig = px.bar(money, x="exp_group", y="value", text="value",
+                 title="Night margin per assigned user, before store cost")
+    fig.update_traces(marker_color="#8B7CF6", texttemplate="₹%{y:.2f}", textposition="outside", cliponaxis=False)
+    st.plotly_chart(style(fig, "₹"))
 
 with drill:
     st.subheader("City → store → hour")
