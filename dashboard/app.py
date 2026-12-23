@@ -4,7 +4,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-st.set_page_config(page_title="Zippto Night Owl", layout="wide")
+st.set_page_config(page_title="Zippto Night Owl", page_icon=str(Path(__file__).parent / "logo.svg"),
+                   layout="wide")
 
 
 @st.cache_data
@@ -17,19 +18,23 @@ def load():
 
 
 d = load()
-st.title("🌙 Zippto Night Owl")
+logo, title = st.columns([1, 10], vertical_alignment="center")
+logo.image(str(Path(__file__).parent / "logo.svg"), width=80)
+title.title("Zippto Night Owl")
 st.markdown("**Are late-night orders making or losing money?**")
 everything = d
 COLORS = {"day": "#F5B700", "night": "#8B7CF6"}
 
 BANDS = ["00-04 night", "04-10", "10-16", "16-20", "20-24"]
 GROUPS = {"free_delivery": "Free delivery", "control": "Control", "unassigned": "Not in test"}
-KEYS = ["since", "city", "bands", "weeks", "group"]
+
+
+# a new number gives every filter a new key, so all of them start fresh
+st.session_state.setdefault("reset_count", 0)
 
 
 def reset():
-    for key in KEYS:
-        st.session_state.pop(key, None)
+    st.session_state.reset_count += 1
 
 
 def short(day):
@@ -37,17 +42,18 @@ def short(day):
 
 
 with st.sidebar:
+    n = st.session_state.reset_count
     st.header("Filters")
-    since = st.toggle("Since launch only (28 Sep)", value=True, key="since")
+    since = st.toggle("Since launch only (28 Sep)", value=True, key=f"since_{n}")
     if since:
         d = d[d.since_launch]
     weeks = sorted(d.week.unique())
-    cities = st.multiselect("City", sorted(d.city.unique()), placeholder="All cities", key="city")
-    bands = st.multiselect("Time of day", BANDS, placeholder="All hours", key="bands")
+    cities = st.multiselect("City", sorted(d.city.unique()), placeholder="All cities", key=f"city_{n}")
+    bands = st.multiselect("Time of day", BANDS, placeholder="All hours", key=f"bands_{n}")
     groups = st.multiselect("Experiment group", list(GROUPS), format_func=GROUPS.get,
-                            placeholder="All customers", key="group")
+                            placeholder="All customers", key=f"group_{n}")
     start, end = st.select_slider("Weeks", options=weeks, value=(weeks[0], weeks[-1]),
-                                  format_func=short, key="weeks")
+                                  format_func=short, key=f"weeks_{n}")
     d = d[d.week.between(start, end)]
     for column, picked in [("city", cities), ("hour_band", bands), ("exp_group", groups)]:
         if picked:
@@ -59,12 +65,12 @@ if d.empty:
     st.stop()
 
 k = st.columns(3) + st.columns(3)
-k[0].metric("Orders", f"{len(d):,}", border=True)
-k[1].metric("GMV", f"₹{d.gmv.sum()/1e7:.2f} Cr", border=True)
-k[2].metric("AOV", f"₹{d.gmv.mean():.0f}", border=True)
-k[3].metric("Margin / order", f"₹{d.margin.mean():.2f}", border=True)
-k[4].metric("Repeat rate", f"{(d.customer.value_counts() >= 2).mean():.1%}", border=True)
-k[5].metric("On-time", f"{d.on_time.mean():.1%}", border=True)
+k[0].metric(":material/shopping_bag: Orders", f"{len(d):,}", border=True)
+k[1].metric(":material/payments: GMV", f"₹{d.gmv.sum()/1e7:.2f} Cr", border=True)
+k[2].metric(":material/shopping_cart: AOV", f"₹{d.gmv.mean():.0f}", border=True)
+k[3].metric(":material/account_balance_wallet: Margin / order", f"{'−' if d.margin.mean() < 0 else ''}₹{abs(d.margin.mean()):.2f}", border=True)
+k[4].metric(":material/autorenew: Repeat rate", f"{(d.customer.value_counts() >= 2).mean():.1%}", border=True)
+k[5].metric(":material/schedule: On-time", f"{d.on_time.mean():.1%}", border=True)
 st.caption("Repeat rate: share of customers with 2+ orders in the current selection. "
            "Night store cost is spread evenly over night orders in each city and week.")
 
