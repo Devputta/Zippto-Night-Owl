@@ -17,54 +17,118 @@ def load():
 
 
 d = load()
-st.title("Zippto Night Owl")
+st.title("🌙 Zippto Night Owl")
+st.markdown("**Are late-night orders making or losing money?**")
+everything = d
+COLORS = {"day": "#F5B700", "night": "#8B7CF6"}
 
-since = st.sidebar.toggle("Since launch only (28 Sep)", value=True)
-if since:
-    d = d[d.since_launch]
-for label, col in [("City", "city"), ("Hour band", "hour_band"), ("Week starting", "week"),
-                   ("Experiment group", "exp_group")]:
-    picked = st.sidebar.multiselect(label, sorted(d[col].unique()), placeholder="All")
-    if picked:
-        d = d[d[col].isin(picked)]
+BANDS = ["00-04 night", "04-10", "10-16", "16-20", "20-24"]
+GROUPS = {"free_delivery": "Free delivery", "control": "Control", "unassigned": "Not in test"}
+KEYS = ["since", "city", "bands", "weeks", "group"]
+
+
+def reset():
+    for key in KEYS:
+        st.session_state.pop(key, None)
+
+
+def short(day):
+    return pd.to_datetime(day).strftime("%d %b")
+
+
+with st.sidebar:
+    st.header("Filters")
+    since = st.toggle("Since launch only (28 Sep)", value=True, key="since")
+    if since:
+        d = d[d.since_launch]
+    weeks = sorted(d.week.unique())
+    cities = st.pills("🏙️ City", sorted(d.city.unique()), selection_mode="multi", key="city")
+    bands = st.pills("🕒 Hour band", BANDS, selection_mode="multi", key="bands")
+    start, end = st.select_slider("📅 Weeks (start date)", options=weeks,
+                                  value=(weeks[0], weeks[-1]), format_func=short, key="weeks")
+    groups = st.pills("🧪 Experiment group", list(GROUPS), selection_mode="multi",
+                      format_func=GROUPS.get, key="group")
+    st.caption("Nothing selected means all.")
+    total = len(d)
+    d = d[d.week.between(start, end)]
+    for column, picked in [("city", cities), ("hour_band", bands), ("exp_group", groups)]:
+        if picked:
+            d = d[d[column].isin(picked)]
+    st.progress(len(d) / total, text=f"{len(d):,} of {total:,} orders")
+    st.button("↺ Reset filters", on_click=reset, width="stretch")
 
 if d.empty:
     st.warning("No orders match these filters.")
     st.stop()
 
-k = st.columns(6)
-k[0].metric("Orders", f"{len(d):,}")
-k[1].metric("GMV", f"₹{d.gmv.sum()/1e7:.2f} Cr")
-k[2].metric("AOV", f"₹{d.gmv.mean():.0f}")
-k[3].metric("Margin / order", f"₹{d.margin.mean():.2f}")
-k[4].metric("Repeat rate", f"{(d.customer.value_counts() >= 2).mean():.1%}")
-k[5].metric("On-time", f"{d.on_time.mean():.1%}")
+k = st.columns(3) + st.columns(3)
+k[0].metric("Orders", f"{len(d):,}", border=True)
+k[1].metric("GMV", f"₹{d.gmv.sum()/1e7:.2f} Cr", border=True)
+k[2].metric("AOV", f"₹{d.gmv.mean():.0f}", border=True)
+k[3].metric("Margin / order", f"₹{d.margin.mean():.2f}", border=True)
+k[4].metric("Repeat rate", f"{(d.customer.value_counts() >= 2).mean():.1%}", border=True)
+k[5].metric("On-time", f"{d.on_time.mean():.1%}", border=True)
 st.caption("Repeat rate: share of customers with 2+ orders in the current selection. "
            "Night store cost is spread evenly over night orders in each city and week.")
 
-metrics = {"Orders": ("gmv", "size"), "GMV": ("gmv", "sum"), "AOV": ("gmv", "mean"),
-           "Margin per order": ("margin", "mean"), "On-time rate": ("on_time", "mean")}
-choice = st.selectbox("Chart metric", list(metrics), index=3)
+metrics = {"Margin per order": ("margin", "mean", "₹,.1f"), "Orders": ("gmv", "size", ",.0f"),
+           "GMV": ("gmv", "sum", "₹,.3s"), "AOV": ("gmv", "mean", "₹,.0f"),
+           "On-time rate": ("on_time", "mean", ".1%")}
 
 
-def summary(by):
-    return d.groupby(by, as_index=False).agg(value=metrics[choice])
+def style(fig, fmt):
+    prefix = "₹" if fmt.startswith("₹") else ""
+    fig.update_layout(yaxis_title=None, xaxis_title=None, legend_title=None)
+    fig.update_yaxes(tickprefix=prefix, tickformat=".0%" if "%" in fmt else None)
+    return fig
 
 
-st.plotly_chart(px.line(summary(["week", "band"]), x="week", y="value", color="band",
-                        markers=True, title=f"{choice} by week"))
-left, right = st.columns(2)
-left.plotly_chart(px.bar(summary("city"), x="city", y="value", title=f"{choice} by city"))
-right.plotly_chart(px.bar(summary("hour_band"), x="hour_band", y="value", title=f"{choice} by hour band"))
+overview, experiment, drill = st.tabs(["Overview", "Free delivery test", "Drill down"])
 
-st.subheader("Drill down: city → store → hour")
-city = st.selectbox("City", sorted(d.city.unique()))
-in_city = d[d.city == city]
-store = st.selectbox("Store", ["All stores"] + sorted(in_city.store.unique()))
-level = "store" if store == "All stores" else "hr"
-if store != "All stores":
-    in_city = in_city[in_city.store == store]
-table = in_city.groupby(level, as_index=False).agg(
-    orders=("gmv", "size"), gmv=("gmv", "sum"), aov=("gmv", "mean"),
-    margin_per_order=("margin", "mean"), on_time=("on_time", "mean"))
-st.dataframe(table.round(2), hide_index=True)
+with overview:
+    choice = st.selectbox("Chart metric", list(metrics))
+    column, how, fmt = metrics[choice]
+
+    def summary(by):
+        return d.groupby(by, as_index=False).agg(value=(column, how))
+
+    fig = px.line(summary(["week", "band"]), x="week", y="value", color="band",
+                  color_discrete_map=COLORS, markers=True, title=f"{choice} by week")
+    fig.update_xaxes(type="category")
+    fig.add_hline(y=0, line_dash="dot", line_color="gray")
+    st.plotly_chart(style(fig, fmt))
+
+    left, right = st.columns(2)
+    for box, by, name in [(left, "city", "city"), (right, "hour_band", "hour band")]:
+        fig = px.bar(summary(by), x=by, y="value", text="value", title=f"{choice} by {name}")
+        fig.update_traces(marker_color="#8B7CF6", textposition="outside", cliponaxis=False,
+                          texttemplate=("₹" if fmt.startswith("₹") else "") + "%{y:" + fmt.lstrip("₹") + "}")
+        box.plotly_chart(style(fig, fmt))
+
+with experiment:
+    users = {"free_delivery": 21098, "control": 20902}  # all assigned users
+    e = everything[(everything.band == "night") & everything.since_launch
+                   & everything.exp_group.isin(list(users))]
+    w = e.groupby(["week", "exp_group"]).size().unstack()
+    for group, n in users.items():
+        w[group] = w[group] / n
+    lift = (w.free_delivery / w.control - 1).rename("lift").reset_index()
+    fig = px.bar(lift, x="week", y="lift", text="lift",
+                 title="Free delivery: lift in night orders per user faded to zero")
+    fig.update_traces(marker_color="#8B7CF6", texttemplate="%{y:.0%}", textposition="outside", cliponaxis=False)
+    fig.update_xaxes(type="category")
+    st.plotly_chart(style(fig, ".0%"))
+    st.caption("All assigned users, since launch. Sidebar filters do not apply to this chart.")
+
+with drill:
+    st.subheader("City → store → hour")
+    city = st.selectbox("City", sorted(d.city.unique()))
+    in_city = d[d.city == city]
+    store = st.selectbox("Store", ["All stores"] + sorted(in_city.store.unique()))
+    level = "store" if store == "All stores" else "hr"
+    if store != "All stores":
+        in_city = in_city[in_city.store == store]
+    table = in_city.groupby(level, as_index=False).agg(
+        orders=("gmv", "size"), gmv=("gmv", "sum"), aov=("gmv", "mean"),
+        margin_per_order=("margin", "mean"), on_time=("on_time", "mean"))
+    st.dataframe(table.round(2), hide_index=True)
