@@ -1,37 +1,52 @@
+<p align="center">
+  <img src="dashboard/logo.svg" width="110" alt="Zippto Night Owl logo">
+</p>
+
+<h1 align="center">Zippto Night Owl</h1>
+
+<p align="center">Are late-night grocery orders making or losing money?</p>
+
 <div align="center">
 
-<img src="dashboard/logo.svg" width="90" alt="Zippto Night Owl logo">
-
-# 🌙 Zippto Night Owl
-
-### Are late-night orders making or losing money?
-
-[![Live Dashboard](https://img.shields.io/badge/Live-Dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://zippto-night-owl-mp.streamlit.app)
-[![Report](https://img.shields.io/badge/Read-Report_%26_CFO_Memo-8B7CF6?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](reports/report.pdf)
-
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
-![DuckDB](https://img.shields.io/badge/DuckDB-SQL-FFF000?logo=duckdb&logoColor=black)
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+[![Dashboard](https://img.shields.io/badge/dashboard-live-success)](https://zippto-night-owl-mp.streamlit.app)
+[![Report](https://img.shields.io/badge/report-PDF-blue)](reports/report.pdf)
+![Python](https://img.shields.io/badge/python-3-blue)
+![SQL](https://img.shields.io/badge/SQL-DuckDB-lightgrey)
 
 </div>
 
 ---
 
-## 🎯 The answer
+## Table of Contents
+
+- [The answer](#the-answer)
+- [All 12 questions](#all-12-questions)
+- [Stack](#stack)
+- [Dashboard preview](#dashboard-preview)
+- [Night margin by city](#night-margin-by-city)
+- [Free delivery experiment](#free-delivery-experiment)
+- [How it works](#how-it-works)
+- [Project structure](#project-structure)
+- [Setup](#setup)
+- [Assumptions and limits](#assumptions-and-limits)
+- [Status](#status)
+- [Project rules](#project-rules)
+
+## The answer
 
 Zippto, a 10-minute grocery app, launched midnight–4 AM delivery in 4 cities and waived the fee for a random half of users.
 
 > **Night orders lose money.** Each one loses **₹21.52**, while a day order earns **₹97.17**.
 > **Recommendation:** end free night delivery and reduce night stores in Gurugram and Hyderabad.
 
-| Measure (since 28 Sep 2026) | 🌙 Night | ☀️ Day |
+| Measure (since 28 Sep 2026) | Night | Day |
 |---|---:|---:|
 | Contribution margin per order | **−₹21.52** | ₹97.17 |
 | Average order value | ₹475.08 | ₹575.30 |
 | On-time delivery | 80.31% | 66.58% |
 | Refund rate | 2.72% | 1.81% |
 
-## ❓ All 12 questions
+## All 12 questions
 
 | # | Question | Answer |
 |--:|---|---|
@@ -50,27 +65,27 @@ Zippto, a 10-minute grocery app, launched midnight–4 AM delivery in 4 cities a
 
 Queries: [`sql/02_questions.sql`](sql/02_questions.sql)
 
-## 🛠️ Stack
+## Stack
 
 - **Python and pandas** for profiling and statistics
 - **DuckDB SQL** for cleaning, the 12 business questions and unit economics
 - **Streamlit** for the public interactive dashboard
 - **VS Code** for development
 
-## 📊 Dashboard preview
+## Dashboard preview
 
 [![Dashboard preview](assets/dashboard.png)](https://zippto-night-owl-mp.streamlit.app)
 
-## 🏙️ Night margin per order by city
+## Night margin by city
 
-| City | Margin | Loss size |
-|---|---:|---|
-| Hyderabad | −₹52.14 | 🟥🟥🟥🟥🟥 |
-| Gurugram | −₹50.65 | 🟥🟥🟥🟥🟥 |
-| Mumbai | −₹9.41 | 🟥 |
-| Bengaluru | −₹1.77 | 🟨 |
+| City | Margin per night order |
+|---|---:|
+| Hyderabad | −₹52.14 |
+| Gurugram | −₹50.65 |
+| Mumbai | −₹9.41 |
+| Bengaluru | −₹1.77 |
 
-## 🧪 Free delivery experiment
+## Free delivery experiment
 
 Night orders per assigned user rose **14.85%** (0.747 vs 0.650), but the lift faded to zero and night margin per user fell by ₹12.48 (before store cost).
 
@@ -82,58 +97,58 @@ xychart-beta
     bar [36.6, 27.2, 12.0, 14.4, 10.2, 12.5, 7.5, 0]
 ```
 
-## ⚙️ How it works
+## How it works
 
 ```mermaid
 flowchart LR
-    A[📦 Raw CSVs<br>340,249 rows] --> B[🧹 Clean<br>DuckDB SQL]
-    B --> C[✅ 316,981<br>delivered orders]
-    C --> D[❓ 12 questions]
-    C --> E[💰 Unit economics]
-    C --> F[🧪 Experiment]
-    C --> G[📊 Dashboard]
-    D & E & F --> H[📄 Report and CFO memo]
+    A[Raw CSVs<br>340,249 rows] --> B[Clean<br>DuckDB SQL]
+    B --> C[316,981<br>delivered orders]
+    C --> D[12 questions]
+    C --> E[Unit economics]
+    C --> F[Experiment]
+    C --> G[Dashboard]
+    D & E & F --> H[Report and CFO memo]
 ```
 
-### 🧹 Data quality fixes
+### Data quality fixes
 
 | Issue | Rows | Fix |
 |---|---:|---|
-| 🕒 UTC timestamps mixed with IST | 102,224 | Converted to IST |
-| 👯 Duplicate order rows | 3,702 | One row per order ID and status |
-| 🧪 Test orders (after deduplication) | 900 | Removed |
-| ↩️ Refund rows | 10,005 | Matched to their orders |
-| 🏙️ City spellings | 13 → 4 | Standardised |
+| UTC timestamps mixed with IST | 102,224 | Converted to IST |
+| Duplicate order rows | 3,702 | One row per order ID and status |
+| Test orders (after deduplication) | 900 | Removed |
+| Refund rows | 10,005 | Matched to their orders |
+| City spellings | 13 → 4 | Standardised |
 
-## 📁 Project structure
+## Project structure
 
 ```text
 Zippto-Night-Owl/
-├── 📊 dashboard/
+├── dashboard/
 │   ├── app.py                  # Streamlit app
 │   ├── logo.svg
 │   ├── orders.parquet          # compact data for the public app
 │   └── requirements.txt
-├── 🗂️ data/
+├── data/
 │   ├── raw/                    # supplied files (not committed)
 │   └── processed/
-├── 📄 reports/
+├── reports/
 │   ├── report.pdf              # report and CFO memo
 │   └── build_report.py
-├── 🧮 sql/
+├── sql/
 │   ├── 01_clean.sql            # cleaning rules
 │   ├── 02_questions.sql        # the 12 questions
 │   └── 03_unit_economics.sql   # margin by hour band and city
-├── 🐍 src/
+├── src/
 │   ├── profile_data.py         # first look at the raw data
 │   ├── experiment.py           # balance, confidence intervals, weekly lift
 │   └── build_dashboard_data.py
-├── 🖼️ assets/                   # README images
+├── assets/                   # README images
 ├── run.py                      # cleans data and answers the questions
 └── requirements.txt
 ```
 
-## 🚀 Setup
+## Setup
 
 1. Create and activate a virtual environment:
 
@@ -151,13 +166,13 @@ source .venv/bin/activate   # Mac or Linux
 7. Build the dashboard data: `python src/build_dashboard_data.py`
 8. Start the dashboard: `streamlit run dashboard/app.py`
 
-## 📌 Assumptions and limits
+## Assumptions and limits
 
 - Net revenue is 22% of (GMV − discount) plus delivery fee. Refunds are not deducted from margin.
 - Night store cost is ₹2,300 × 16 stores × 56 nights.
 - Eight weeks of data cannot show long-term habit.
 
-## ✅ Status
+## Status
 
 - [x] Data cleaning and 12 business questions
 - [x] Unit economics and experiment analysis
@@ -165,7 +180,7 @@ source .venv/bin/activate   # Mac or Linux
 - [x] [Report with CFO memo](reports/report.pdf)
 - [ ] Bonus: day-time behaviour of night users and night demand forecast
 
-## 📏 Project rules
+## Project rules
 
 - Preserve raw data and write cleaned outputs separately.
 - Convert timestamps to IST before assigning night or day.
