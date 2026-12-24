@@ -124,7 +124,7 @@ EXPLAIN = {
  "Rider cost by hour": "The bars come from the cost sheet and show the rider cost of one order in each hour. Night hours, shown in purple, cost more than day hours. The average rider cost per order is ₹58.00 at night against ₹34.81 by day. This difference reduces the margin of every night order, before any store cost is added.",
  "Night margin per order by city": "Each bar is the night contribution margin per order, including the night store cost. All four cities are below zero. Hyderabad (−₹52.14) and Gurugram (−₹50.65) lose the most, while Mumbai (−₹9.41) and Bengaluru (−₹1.77) are much closer to break-even. This is why the recommendation treats the two pairs of cities differently.",
  "Weekly lift in night orders per user": "Lift is how much higher night orders per assigned user were with free delivery than in the control group. It was 36.6% in week 1 and 27.2% in week 2, then lower, and about zero in week 8. This pattern fits a novelty effect. Week 8 is a single week, so a small lasting effect cannot be ruled out.",
- "Night margin per assigned user": "The bars show total night margin over 8 weeks divided by all users assigned to each group, before store cost. Free delivery users brought ₹27.82 each, while control users brought ₹40.30. The difference of ₹12.48 is statistically significant. The extra orders did not pay for the waived delivery fee.",
+ "Night margin per assigned user": "The bars show total night margin over 8 weeks divided by all users assigned to each group, before store cost. Free delivery users brought ₹27.82 each, while control users brought ₹40.30. The difference of ₹12.48 is statistically significant. The additional order frequency did not compensate for the contribution margin reduction associated with waived delivery fees.",
  "Dashboard overview": "The cards summarise all delivered orders since launch: orders, GMV, average order value, margin per order, repeat rate and on-time rate. These totals mix day and night, so the margin shown is positive. Selecting the 00-04 night band shows the loss of ₹21.52 per order. The filters and drill-down let a reader check each city, week and store.",
 }
 
@@ -294,17 +294,24 @@ figure("Orders by hour since launch", f_hours, "The purple night hours carry 16.
 sub("7.2 Cost and margin")
 figure("Rider cost by hour", f_rider, "Riders cost more at night, which reduces the margin of every night order.")
 figure("Night margin per order by city", f_city, "All four cities lose money at night. Hyderabad and Gurugram lose "
-       "far more per order than Mumbai and Bengaluru.")
+       "far more per order than Mumbai and Bengaluru.", width=340)
 table("Margin per order by hour band and city", [["Hours", "Bengaluru", "Gurugram", "Hyderabad", "Mumbai"],
       ["00-04", "−₹1.77", "−₹50.65", "−₹52.14", "−₹9.41"], ["04-10", "₹98.01", "₹97.75", "₹97.38", "₹97.37"],
       ["10-16", "₹98.86", "₹98.79", "₹97.53", "₹98.29"], ["16-20", "₹96.97", "₹98.29", "₹97.89", "₹97.32"],
       ["20-24", "₹94.44", "₹95.43", "₹95.72", "₹95.52"]], [60, 100, 100, 100, 100])
 sub("7.3 Break-even")
 p("Before store cost a night order earns ₹48.71, so a store needs about 47 orders a night. It averages about 33. "
-  "Refunds are not deducted, following the cost sheet; deducting them in full gives −₹34.44.",
-  "<b>Store cost allocation:</b> the report charges all 56 nights to every night-enabled store, with or without "
-  "orders. The dashboard spreads each city's weekly cost (7 nights) over that week's night orders. Both give the same "
-  "total for these 8 full weeks; a partial week would need the dashboard to count its actual nights.")
+  "Refunds are not deducted, following the cost sheet; deducting them in full gives −₹34.44.")
+sub("7.4 Store cost allocation")
+p("The report calculates fixed night store cost across the full 56-night period, charging every night-enabled store "
+  "₹2,300 per night, whether or not it receives orders.",
+  "The dashboard uses a weekly city-level allocation: the cost of a city's night-enabled stores for seven nights is "
+  "spread across that week's night orders.",
+  "Both methods give the same total over the eight complete weeks. For a partial week, the dashboard must use the "
+  "actual number of nights rather than seven, and the full-period method must likewise use the actual number of "
+  "nights in the period.",
+  "Store costs are fixed operating costs. Spreading them across orders is an allocation method, not a reduction in "
+  "the underlying cost.")
 
 chapter("8. The 12 Business Questions")
 table("Answers", [["#", "Question", "Answer"], [1, "Delivered orders", "316,981"],
@@ -320,14 +327,14 @@ p("The query for each answer is listed in the Appendix.")
 chapter("9. Experiment Readout")
 p("The groups had 21,098 (free delivery) and 20,902 (control) users. No significant imbalance was found in group "
   "size (p = 0.339), pre-launch orders (p = 0.826), city (p = 0.492) or signup month (p = 0.089).")
-table("Effects of free delivery", [["Measure", "Free", "Control", "Difference (95% CI)", "p"],
+table("Experiment readout: free delivery vs control", [["Measure", "Free", "Control", "Difference (95% CI)", "p"],
       ["Night conversion", "21.5%", "21.2%", "+0.4 points (−0.4 to 1.1)", "0.377"],
       ["Night orders per user", "0.747", "0.650", "0.097 (0.067 to 0.126)", "&lt;0.001"],
       ["AOV per night buyer (descriptive)", "₹473.89", "₹474.34", "−₹0.45", "not tested"],
       ["Night margin per user, before store cost", "₹27.82", "₹40.30", "−₹12.48 (−14.16 to −10.80)", "&lt;0.001"]],
       [130, 60, 60, 160, 50])
 p("In plain terms, free delivery did not clearly bring more users to order at night (21.5% against 21.2%). "
-  "Users who ordered at night did so more often, which raised orders per assigned user. AOV covers only users who ordered at night, so it is descriptive and not "
+  "Assigned users in the free delivery group generated more night orders per user on average. This difference was statistically significant, although the night conversion difference was not. AOV covers only users who ordered at night, so it is descriptive and not "
   "a clean causal effect.")
 figure("Weekly lift in night orders per user", f_lift, "The lift shrinks towards zero, which fits a novelty effect. "
        "Week 8 is one week only, so a small lasting effect cannot be ruled out.", width=255)
