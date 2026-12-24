@@ -14,13 +14,19 @@ WITH base AS (
   FROM orders o
   JOIN read_csv('data/raw/cost_rider_by_hour.csv') r ON r.hour = hour(ts_ist)
   LEFT JOIN read_csv('data/raw/experiment_assignment.csv') e ON e.customer_id = o.customer_id),
-city_cost AS (  -- night store cost per city per week
-  SELECT city, count(*)*7*2300 AS weekly_cost
-  FROM read_csv('data/raw/stores.csv') WHERE night_enabled GROUP BY city)
+nights AS (  -- calendar nights in each week, from launch to the last delivery date
+  SELECT date_trunc('week', day)::DATE AS week, count(*) AS nights
+  FROM (SELECT unnest(generate_series(TIMESTAMP '2026-09-28',
+          (SELECT max(ts_ist)::DATE FROM orders)::TIMESTAMP, INTERVAL 1 DAY)) AS day)
+  GROUP BY 1),
+city_cost AS (  -- night store cost per city per week, using the actual number of nights
+  SELECT city, week, count(*) * nights * 2300 AS weekly_cost
+  FROM read_csv('data/raw/stores.csv') CROSS JOIN nights WHERE night_enabled
+  GROUP BY city, week, nights)
 SELECT base.*,
   margin_before_store - CASE WHEN band='night' AND since_launch
     THEN weekly_cost / count(*) OVER (PARTITION BY base.city, week, band) ELSE 0 END AS margin
-FROM base JOIN city_cost USING (city)
+FROM base LEFT JOIN city_cost USING (city, week)
 ) TO 'dashboard/orders.parquet' (FORMAT parquet, COMPRESSION zstd)
 """)
 print("saved dashboard/orders.parquet")

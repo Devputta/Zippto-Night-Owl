@@ -305,11 +305,11 @@ p("Before store cost a night order earns ₹48.71, so a store needs about 47 ord
 sub("7.4 Store cost allocation")
 p("The report calculates fixed night store cost across the full 56-night period, charging every night-enabled store "
   "₹2,300 per night, whether or not it receives orders.",
-  "The dashboard uses a weekly city-level allocation: the cost of a city's night-enabled stores for seven nights is "
-  "spread across that week's night orders.",
-  "Both methods give the same total over the eight complete weeks. For a partial week, the dashboard must use the "
-  "actual number of nights rather than seven, and the full-period method must likewise use the actual number of "
-  "nights in the period.",
+  "The dashboard uses a weekly city-level allocation: the cost of a city's night-enabled stores for the actual "
+  "number of calendar nights in each week is spread across that week's night orders.",
+  "Both methods give the same total over the eight complete weeks. A partial week is charged only for its own "
+  "nights. A week with stores open but no night orders at all would need to be shown separately, as there would be "
+  "no orders to carry its cost; this did not occur.",
   "Store costs are fixed operating costs. Spreading them across orders is an allocation method, not a reduction in "
   "the underlying cost.")
 
