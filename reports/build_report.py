@@ -301,7 +301,10 @@ table("Margin per order by hour band and city", [["Hours", "Bengaluru", "Gurugra
       ["20-24", "₹94.44", "₹95.43", "₹95.72", "₹95.52"]], [60, 100, 100, 100, 100])
 sub("7.3 Break-even")
 p("Before store cost a night order earns ₹48.71, so a store needs about 47 orders a night. It averages about 33. "
-  "Refunds are not deducted, following the cost sheet; deducting them in full gives −₹34.44.")
+  "Refunds are not deducted, following the cost sheet; deducting them in full gives −₹34.44.",
+  "<b>Store cost allocation:</b> the report charges all 56 nights to every night-enabled store, with or without "
+  "orders. The dashboard spreads each city's weekly cost (7 nights) over that week's night orders. Both give the same "
+  "total for these 8 full weeks; a partial week would need the dashboard to count its actual nights.")
 
 chapter("8. The 12 Business Questions")
 table("Answers", [["#", "Question", "Answer"], [1, "Delivered orders", "316,981"],
@@ -320,14 +323,15 @@ p("The groups had 21,098 (free delivery) and 20,902 (control) users. No signific
 table("Effects of free delivery", [["Measure", "Free", "Control", "Difference (95% CI)", "p"],
       ["Night conversion", "21.5%", "21.2%", "+0.4 points (−0.4 to 1.1)", "0.377"],
       ["Night orders per user", "0.747", "0.650", "0.097 (0.067 to 0.126)", "&lt;0.001"],
-      ["AOV per night buyer", "₹473.89", "₹474.34", "−₹0.45 (−6.45 to 5.56)", "0.884"],
+      ["AOV per night buyer (descriptive)", "₹473.89", "₹474.34", "−₹0.45", "not tested"],
       ["Night margin per user, before store cost", "₹27.82", "₹40.30", "−₹12.48 (−14.16 to −10.80)", "&lt;0.001"]],
       [130, 60, 60, 160, 50])
 p("In plain terms, free delivery did not clearly bring more users to order at night (21.5% against 21.2%). "
-  "Users who ordered at night did so more often, which raised orders per assigned user.")
+  "Users who ordered at night did so more often, which raised orders per assigned user. AOV covers only users who ordered at night, so it is descriptive and not "
+  "a clean causal effect.")
 figure("Weekly lift in night orders per user", f_lift, "The lift shrinks towards zero, which fits a novelty effect. "
-       "Week 8 is one week only, so a small lasting effect cannot be ruled out.", width=270)
-figure("Night margin per assigned user", f_money, "Extra orders did not pay for the waived fee.", width=250)
+       "Week 8 is one week only, so a small lasting effect cannot be ruled out.", width=255)
+figure("Night margin per assigned user", f_money, "Extra orders did not pay for the waived fee.", width=235)
 
 chapter("10. Dashboard")
 p(f"Live link: {DASH}. It shows orders, GMV, AOV, margin, repeat rate and on-time rate, with filters for city, hour "

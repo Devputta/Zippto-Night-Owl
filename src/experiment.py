@@ -31,13 +31,16 @@ print(f"  pre-launch orders per user: free {f.pre_orders.mean():.3f}, control {c
 
 print("\nEFFECTS (free minus control, 95% CI)")
 for label, col in [("conversion", "converted"), ("night orders per user", "night_orders"),
-                   ("AOV per night buyer", "night_aov"), ("night margin per user, before store cost", "night_margin")]:
+                   ("night margin per user, before store cost", "night_margin")]:
     a, b = f[col].dropna(), c[col].dropna()
     diff = a.mean() - b.mean()
     half = 1.96 * np.sqrt(a.var()/len(a) + b.var()/len(b))
     p = stats.ttest_ind(a, b, equal_var=False).pvalue
     print(f"  {label}: {a.mean():.3f} vs {b.mean():.3f}, diff {diff:.3f} "
           f"[{diff-half:.3f}, {diff+half:.3f}], p = {p:.3g}")
+
+# AOV is conditional on ordering, which the offer can influence: describe it, do not test it
+print(f"  AOV per night buyer (descriptive only): {f.night_aov.mean():.2f} vs {c.night_aov.mean():.2f}")
 
 print("\nWEEKLY LIFT IN NIGHT ORDERS PER USER")
 w = con.execute("""
