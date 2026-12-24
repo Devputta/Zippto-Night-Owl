@@ -65,12 +65,12 @@ if d.empty:
     st.stop()
 
 k = st.columns(3) + st.columns(3)
-k[0].metric(":material/shopping_bag: Orders", f"{len(d):,}", border=True)
-k[1].metric(":material/payments: GMV", f"₹{d.gmv.sum()/1e7:.2f} Cr", border=True)
-k[2].metric(":material/shopping_cart: AOV", f"₹{d.gmv.mean():.0f}", border=True)
-k[3].metric(":material/account_balance_wallet: Margin / order", f"{'−' if d.margin.mean() < 0 else ''}₹{abs(d.margin.mean()):.2f}", border=True)
-k[4].metric(":material/autorenew: Repeat rate", f"{(d.customer.value_counts() >= 2).mean():.1%}", border=True)
-k[5].metric(":material/schedule: On-time", f"{d.on_time.mean():.1%}", border=True)
+k[0].metric(":material/shopping_bag: Orders", f"{len(d):,}", help="Delivered orders in the current selection", border=True)
+k[1].metric(":material/payments: GMV", f"₹{d.gmv.sum()/1e7:.2f} Cr", help="Gross order value before refunds", border=True)
+k[2].metric(":material/shopping_cart: AOV", f"₹{d.gmv.mean():.0f}", help="GMV divided by delivered orders", border=True)
+k[3].metric(":material/account_balance_wallet: Margin / order", f"{'−' if d.margin.mean() < 0 else ''}₹{abs(d.margin.mean()):.2f}", help="Net revenue minus rider, packaging and night store cost. Refunds not deducted", border=True)
+k[4].metric(":material/autorenew: Repeat rate", f"{(d.customer.value_counts() >= 2).mean():.1%}", help="Customers with 2 or more orders in the selection", border=True)
+k[5].metric(":material/schedule: On-time", f"{d.on_time.mean():.1%}", help="Delivered within promised minutes, among delivered orders", border=True)
 st.caption("Repeat rate: share of customers with 2+ orders in the current selection. "
            "Night store cost is spread evenly over night orders in each city and week.")
 
@@ -106,6 +106,8 @@ with overview:
         fig = px.bar(summary(by), x=by, y="value", text="value", title=f"{choice} by {name}")
         fig.update_traces(marker_color="#8B7CF6", textposition="outside", cliponaxis=False,
                           texttemplate=("₹" if fmt.startswith("₹") else "") + "%{y:" + fmt.lstrip("₹") + "}")
+        fig.update_xaxes(type="category", categoryorder="array",
+                         categoryarray=BANDS if by == "hour_band" else None)
         box.plotly_chart(style(fig, fmt))
 
     grid = d.pivot_table(index="city", columns="hour_band", values=column, aggfunc=how)
@@ -115,6 +117,7 @@ with overview:
                      color_continuous_midpoint=0 if choice == "Margin per order" else None)
     heat.update_traces(texttemplate=money + "%{z:" + fmt.lstrip("₹") + "}")
     heat.update_layout(xaxis_title=None, yaxis_title=None)
+    heat.update_xaxes(type="category", categoryorder="array", categoryarray=BANDS)
     st.plotly_chart(heat)
 
 with experiment:
@@ -126,11 +129,12 @@ with experiment:
         w[group] = w[group] / n
     lift = (w.free_delivery / w.control - 1).rename("lift").reset_index()
     fig = px.bar(lift, x="week", y="lift", text="lift",
-                 title="Free delivery: lift in night orders per user faded to zero")
+                 title="Weekly lift in night orders per assigned user")
+    fig.add_hline(y=0, line_color="gray")
     fig.update_traces(marker_color="#8B7CF6", texttemplate="%{y:.0%}", textposition="outside", cliponaxis=False)
     fig.update_xaxes(type="category")
     st.plotly_chart(style(fig, ".0%"))
-    st.caption("All assigned users, since launch. Sidebar filters do not apply to this chart.")
+    st.caption("All assigned users, since launch; sidebar filters do not apply. Weekly values are descriptive, not tested one by one.")
 
     money = (e.groupby("exp_group").margin_before_store.sum()
              / pd.Series(users)).rename("value").reset_index()
@@ -151,4 +155,9 @@ with drill:
     table = in_city.groupby(level, as_index=False).agg(
         orders=("gmv", "size"), gmv=("gmv", "sum"), aov=("gmv", "mean"),
         margin_per_order=("margin", "mean"), on_time=("on_time", "mean"))
-    st.dataframe(table.round(2), hide_index=True)
+    table["on_time"] = table.on_time * 100
+    money = st.column_config.NumberColumn(format="₹%.2f")
+    st.dataframe(table, hide_index=True, column_config={
+        "orders": st.column_config.NumberColumn(format="localized"),
+        "gmv": money, "aov": money, "margin_per_order": money,
+        "on_time": st.column_config.NumberColumn(format="%.1f%%")})
