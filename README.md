@@ -16,8 +16,8 @@ Data Analyst (Gen AI) – Build assessment project.
 5. Clean the data and answer all 12 questions: `python run.py`
 
 ## Status
-- Done: data cleaning, 12 business questions
-- Next: experiment analysis, dashboard, report and CFO memo
+- Done: data cleaning, 12 business questions, unit economics, experiment analysis, dashboard, report with CFO memo (`reports/report.pdf`)
+- Pending: public dashboard link
 
 ## Key assumptions
 - Refunds are not deducted from contribution margin, following the cost sheet definition.

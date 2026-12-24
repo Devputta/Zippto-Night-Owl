@@ -49,3 +49,9 @@ WHERE since_launch AND band='night' GROUP BY week ORDER BY week
 """).df()
 w["lift_pct"] = ((w.free/len(f)) / (w.control/len(c)) - 1) * 100
 print(w.round(1).to_string(index=False))
+print("\nBALANCE BY CITY AND SIGNUP MONTH (chi-square p-values)")
+b = con.execute("""SELECT city, strftime(signup_date::DATE, '%Y-%m') AS month, experiment_group AS grp
+FROM read_csv('data/raw/customers.csv') JOIN read_csv('data/raw/experiment_assignment.csv') USING (customer_id)""").df()
+for col in ["city", "month"]:
+    table = b.groupby([col, "grp"]).size().unstack(fill_value=0)
+    print(f"  {col}: p = {stats.chi2_contingency(table).pvalue:.3f}")
