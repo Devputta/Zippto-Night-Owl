@@ -31,6 +31,9 @@
 - [Assumptions and limits](#assumptions-and-limits)
 - [Status](#status)
 - [Project rules](#project-rules)
+- [Testing](#testing)
+- [AI use and checks](#ai-use-and-checks)
+- [Latest updates](#latest-updates)
 
 ## The answer
 
@@ -130,7 +133,7 @@ Zippto-Night-Owl/
 │   ├── orders.parquet          # compact data for the public app
 │   └── requirements.txt
 ├── data/
-│   ├── raw/                    # supplied files (not committed)
+│   ├── raw/                    # supplied dataset files
 │   └── processed/
 ├── reports/
 │   ├── report.pdf              # report and CFO memo
@@ -143,6 +146,8 @@ Zippto-Night-Owl/
 │   ├── profile_data.py         # first look at the raw data
 │   ├── experiment.py           # balance, confidence intervals, weekly lift
 │   └── build_dashboard_data.py
+├── tests/
+│   └── test_project.py         # 8 automated checks
 ├── assets/                   # README images
 ├── run.py                      # cleans data and answers the questions
 └── requirements.txt
@@ -159,7 +164,7 @@ source .venv/bin/activate   # Mac or Linux
 ```
 
 2. Install dependencies: `pip install -r requirements.txt`
-3. Place the supplied CSV and JSON files in `data/raw/` (do not commit raw assessment data unless permitted).
+3. The supplied CSV and JSON files are in `data/raw/`.
 4. Run the initial audit: `python src/profile_data.py`
 5. Clean the data and answer all 12 questions: `python run.py`
 6. Run the experiment analysis: `python src/experiment.py`
@@ -188,6 +193,36 @@ source .venv/bin/activate   # Mac or Linux
 - Keep refund rows linked to their original order.
 - Document every cleaning rule and row count before and after.
 - Do not publish conclusions until queries and calculations are validated.
+
+## Testing
+
+Run `python -m pytest`. The 8 tests check:
+
+- cleaning counts, unique orders and refunds
+- calendar store nights and the margin queries
+- agreement between the dashboard data and the SQL
+- experiment group sizes and night orders per user
+- dashboard night filter and reset button
+
+They do not check how the page looks in a browser.
+
+## AI use and checks
+
+An AI assistant (Claude) wrote first versions of the code, dashboard and report. Outputs were checked by running the code, reading the live dashboard and testing review claims against the data. Errors found and fixed are listed in section 13 of the [report](reports/report.pdf).
+
+## Latest updates
+
+| Date (2026) | Update |
+|---|---|
+| 25 Dec | Added raw assessment data |
+| 25 Dec | Store counts and costs now read from the source files |
+| 25 Dec | Added tests, counted calendar store nights, expanded AI judgment |
+| 24 Dec | Charged store cost by actual nights per week |
+| 24 Dec | Reported AOV as descriptive and documented store cost allocation |
+| 24 Dec | Fixed hour-band charts and number formats |
+| 24 Dec | Added the report, CFO memo and unit economics query |
+| 23 Dec | Added the dashboard and experiment analysis |
+| 22 Dec | Added data cleaning and the 12 questions |
 
 ---
 
