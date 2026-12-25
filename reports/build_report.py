@@ -253,7 +253,7 @@ chapter("4. Requirements")
 table("Project requirements", [["ID", "Requirement", "Covered in"], ["M1", "Data quality", "Section 6"],
       ["M2", "Unit economics", "Section 7"], ["M3", "12 business questions", "Section 8"],
       ["M4", "Experiment readout", "Section 9"], ["M5", "Live dashboard", "Section 10"],
-      ["M6", "One-page CFO memo", "Section 1"], ["M7", "AI judgment", "Section 12"]], [50, 260, 150])
+      ["M6", "One-page CFO memo", "Section 1"], ["M7", "AI judgment", "Section 13"]], [50, 260, 150])
 table("Software requirements", [["Tool", "Purpose"], ["Python 3", "Scripts and statistics"],
       ["DuckDB", "SQL on CSV files"], ["pandas, SciPy", "Data handling and tests"],
       ["Streamlit, Plotly", "Dashboard"], ["Matplotlib, ReportLab", "Report"], ["Git, GitHub", "Version control"]],
@@ -345,23 +345,49 @@ p(f"Live link: {DASH}. It shows orders, GMV, AOV, margin, repeat rate and on-tim
   "band, week and experiment group, and a city to store to hour drill-down.")
 figure("Dashboard overview", "assets/dashboard.png", "The cards show all orders since launch.")
 
-chapter("11. Conclusion")
+chapter("11. Testing")
+p("Automated tests in tests/test_project.py rebuild the clean tables from the raw files and check the results. Run "
+  "them with: python -m pytest")
+table("Automated tests", [["Test", "What it checks", "Result"],
+      ["Cleaning counts", "316,981 delivered orders, 3,702 repeated rows, 102,224 UTC rows", "Pass"],
+      ["Unique orders", "One row per delivered order, 4 city names, no test orders", "Pass"],
+      ["Refunds", "10,005 refunds attached, none larger than its order", "Pass"],
+      ["Calendar nights", "56 nights and 896 store-nights, all with orders", "Pass"],
+      ["Margin queries", "Q6 and the hour-by-city query give −₹21.52 at night", "Pass"],
+      ["Dashboard data", "Its night margin matches the SQL", "Pass"],
+      ["Experiment", "Group sizes and night orders per user", "Pass"],
+      ["Dashboard app", "Loads, filters to night and resets", "Pass"]], [110, 290, 60])
+p("<b>What the tests do not cover:</b> they do not check how the page looks in a browser. Two faults, a reset button "
+  "and hour labels shown as dates, were found by looking at the live page.")
+
+chapter("12. Conclusion")
 p("Midnight delivery loses money at present: ₹21.52 per order. The main causes are higher rider cost and a fixed "
   "store cost spread over too few orders. Free delivery raised frequency for a while but reduced margin, and the lift "
   "faded. The recommendation is to end the free offer, reduce night stores where losses are largest and review after "
   "4 weeks.")
-sub("11.1 Future work")
+sub("12.1 Future work")
 bullets("Check whether night users also order more during the day.", "Forecast night demand for 4 weeks.")
 
-chapter("12. AI Judgment")
-table("Use of AI and checks", [["Area", "Detail"],
-      ["Where AI helped", "Claude wrote first versions of the SQL, scripts, dashboard and report"],
-      ["How it was checked", "Code run on my machine; outputs compared; a second AI review tested against the data"],
-      ["Where AI was wrong", "The first reset-filter button passed an automated test but failed in the browser"],
-      ["Second example", "A second AI claimed 8,769 delivered night orders since launch. A recount of the same measure from the raw file gave 29,343; its figure could not be reproduced"],
-      ["Missed at first", "City and signup balance checks were added only after the second review"]], [130, 330])
+chapter("13. AI Judgment")
+p("Claude, an AI assistant, wrote first versions of the cleaning SQL, queries, analysis scripts, tests, dashboard "
+  "and this report. I ran the code on my own computer, compared outputs and checked the live dashboard. Other AI "
+  "tools reviewed the work, and their claims were tested against the data before any change.")
+sub("13.1 Where AI was wrong")
+table("Errors in AI output", [["Error", "How it was found", "Fix"],
+      ["First refund join matched nothing, giving a 0% refund rate", "A 0% rate was implausible", "Removed the -R suffix before joining"],
+      ["Reset button passed an automated test but did not work", "I clicked it in the browser", "New filter keys on each reset"],
+      ["Hour bands such as 04-10 were drawn as dates", "Reading the charts on screen", "Set the axis type to category"],
+      ["City and signup balance were not checked", "Second AI review", "Added both chi-square tests"],
+      ["AOV of night buyers was tested as a treatment effect", "Later review", "Reported as descriptive only"],
+      ["Store nights were counted from order dates or hard-coded", "Later review", "Counted calendar nights"]], [200, 115, 145])
+sub("13.2 Review claims that were not correct")
+table("Claims checked and rejected", [["Claim", "Check", "Result"],
+      ["8,769 night orders since launch", "Recounted from the raw file", "29,343"],
+      ["18,921 delivered rows lack delivery time", "Counted blanks by status", "0 delivered; blanks are refunds and cancellations"]], [180, 130, 150])
+p("<b>What I learned:</b> a passing test or a confident review is not proof. Each number should be traced to the data, "
+  "and each screen should be looked at.")
 
-chapter("13. References")
+chapter("14. References")
 for i, ref in enumerate([
         "Zippto Night Owl assessment brief and dataset, version 1.1.",
         "DuckDB documentation, https://duckdb.org/docs",

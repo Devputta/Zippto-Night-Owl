@@ -165,6 +165,7 @@ source .venv/bin/activate   # Mac or Linux
 6. Run the experiment analysis: `python src/experiment.py`
 7. Build the dashboard data: `python src/build_dashboard_data.py`
 8. Start the dashboard: `streamlit run dashboard/app.py`
+9. Run the tests: `python -m pytest`
 
 ## Assumptions and limits
 
