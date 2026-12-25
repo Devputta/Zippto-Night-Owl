@@ -18,7 +18,7 @@ o AS (
   WHERE since_launch),
 store_cost AS (
   SELECT (SELECT count(*) FROM read_csv('data/raw/stores.csv') WHERE night_enabled)
-       * (SELECT date_diff('day', DATE '2026-09-28', max(ts_ist)::DATE) + 1 FROM orders)  -- all calendar nights
+       * (SELECT date_diff('day', DATE '2026-09-28', max(ts_ist)::DATE) + 1 FROM orders WHERE since_launch)  -- all calendar nights
        * (SELECT night_store_cost_per_store_per_night_inr FROM cost) AS total)
 SELECT band, round((sum(margin) - CASE WHEN band='night' THEN any_value(total) ELSE 0 END) / count(*), 2) AS margin_per_order
 FROM o CROSS JOIN store_cost GROUP BY band ORDER BY band;
@@ -33,7 +33,7 @@ o AS (
   WHERE since_launch AND band='night' GROUP BY city),
 store_cost AS (
   SELECT city, count(*)
-       * (SELECT date_diff('day', DATE '2026-09-28', max(ts_ist)::DATE) + 1 FROM orders)  -- all calendar nights
+       * (SELECT date_diff('day', DATE '2026-09-28', max(ts_ist)::DATE) + 1 FROM orders WHERE since_launch)  -- all calendar nights
        * (SELECT night_store_cost_per_store_per_night_inr FROM cost) AS total
   FROM read_csv('data/raw/stores.csv') WHERE night_enabled GROUP BY city)
 SELECT city, round((margin - total) / orders, 2) AS night_margin_per_order
